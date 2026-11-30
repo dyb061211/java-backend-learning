@@ -29,7 +29,7 @@ public class ProductService {
         this.eventPublisher = eventPublisher;
     }
 
-    public synchronized Product findBySku(String sku) {
+    public Product findBySku(String sku) {
         Product cachedProduct=productCache.get(sku);
         if(cachedProduct!=null) {
             log.info("Cache hit,sku={}",sku);
@@ -44,7 +44,7 @@ public class ProductService {
         return product;
     }
 
-    public synchronized List<Product>listProducts(int limit,boolean sortBySku) {
+    public List<Product>listProducts(int limit,boolean sortBySku) {
         if(sortBySku){
             return productMapper.listProductBySku(limit);
         }
@@ -52,7 +52,7 @@ public class ProductService {
     }
 
     @Transactional
-    public synchronized Product createProduct(String sku,String name,int stock) {
+    public Product createProduct(String sku,String name,int stock) {
         if(sku==null||sku.isBlank()) {
             throw new IllegalArgumentException("Invalid SKU");
         }
@@ -78,7 +78,7 @@ public class ProductService {
     }
 
     @Transactional
-    public synchronized Product replaceProduct(String sku,String name,int stock) {
+    public Product replaceProduct(String sku,String name,int stock) {
         if (sku == null || sku.isBlank()) {
             throw new IllegalArgumentException("Invalid SKU");
         }
@@ -112,7 +112,7 @@ public class ProductService {
     }
 
     @Transactional
-    public synchronized void deleteProduct(String sku) {
+    public void deleteProduct(String sku) {
         int rows=productMapper.deleteProduct(sku);
         if(rows==0) {
             throw new ProductNotFoundException(sku);

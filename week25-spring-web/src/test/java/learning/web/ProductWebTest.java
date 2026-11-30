@@ -22,7 +22,8 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 @TestPropertySource(properties={
         "spring.datasource.url=jdbc:mysql://127.0.0.1:3306/week26_catalog_test",
         "spring.datasource.username=backend_user",
-        "spring.datasource.password=${TEST_DB_PASSWORD}"
+        "spring.datasource.password=${TEST_DB_PASSWORD}",
+        "catalog.cache.prefix=w27:test:product:v1:"
 })
 public class ProductWebTest {
     @Autowired
