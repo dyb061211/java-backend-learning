@@ -15,6 +15,7 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import org.springframework.data.redis.core.StringRedisTemplate;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -30,6 +31,9 @@ public class ProductWebTest {
     @Autowired
     private DataSource dataSource;
 
+    @Autowired
+    private StringRedisTemplate redisTemplate;
+
     private void deleteTestSku(String sku) throws SQLException {
         try(Connection connection=dataSource.getConnection()) {
             if(!"week26_catalog_test".equals(connection.getCatalog())) {
@@ -39,6 +43,7 @@ public class ProductWebTest {
             try(PreparedStatement ps=connection.prepareStatement(sql)) {
                 ps.setString(1,sku);
                 ps.executeUpdate();
+                redisTemplate.delete("w27:test:product:v1:" + sku);
             }
         }
     }

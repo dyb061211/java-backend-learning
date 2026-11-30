@@ -10,21 +10,37 @@ import java.util.Comparator;
 import java.util.stream.Stream;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.context.ApplicationEventPublisher;
 
 @Service
 public class ProductService {
     private static final Logger log=LoggerFactory.getLogger(ProductService.class);
     private final ProductMapper productMapper;
+    private final ProductCache productCache;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public ProductService(ProductMapper productMapper) {
-        this.productMapper=productMapper;
+    public ProductService(
+            ProductMapper productMapper,
+            ProductCache productCache,
+            ApplicationEventPublisher eventPublisher
+    ) {
+        this.productMapper = productMapper;
+        this.productCache = productCache;
+        this.eventPublisher = eventPublisher;
     }
 
     public synchronized Product findBySku(String sku) {
+        Product cachedProduct=productCache.get(sku);
+        if(cachedProduct!=null) {
+            log.info("Cache hit,sku={}",sku);
+            return cachedProduct;
+        }
+        log.info("Cache miss or unavailable, sku={}", sku);
         Product product = productMapper.findProductBySku(sku);
         if (product == null) {
             throw new ProductNotFoundException(sku);
         }
+        productCache.put(product);
         return product;
     }
 
@@ -35,6 +51,7 @@ public class ProductService {
         return productMapper.listProductById(limit);
     }
 
+    @Transactional
     public synchronized Product createProduct(String sku,String name,int stock) {
         if(sku==null||sku.isBlank()) {
             throw new IllegalArgumentException("Invalid SKU");
@@ -56,6 +73,7 @@ public class ProductService {
             }
             throw e;
         }
+        eventPublisher.publishEvent(new ProductChangedEvent(sku));
         return new Product(sku,name,stock);
     }
 
@@ -89,14 +107,17 @@ public class ProductService {
         if(logRows!=1) {
             throw new IllegalStateException("Change log insert failed");
         }
+        eventPublisher.publishEvent(new ProductChangedEvent(sku));
         return new Product(sku,name,stock);
     }
 
+    @Transactional
     public synchronized void deleteProduct(String sku) {
         int rows=productMapper.deleteProduct(sku);
         if(rows==0) {
             throw new ProductNotFoundException(sku);
         }
+        eventPublisher.publishEvent(new ProductChangedEvent(sku));
         log.info("Product deleted, sku={}", sku);
     }
 }

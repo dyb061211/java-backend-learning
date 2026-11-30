@@ -355,3 +355,102 @@ java -jar target/week25-spring-web-0.0.1-SNAPSHOT.jar
 - JAR 独立启动及 MySQL 商品查询通过
 - Java 应用重启后商品仍可查询
 - Spring 事务提交与回滚实验通过
+
+
+## Week27 — Spring Boot + Redis
+
+在 Week26 Spring Boot + MySQL + MyBatis 商品 API 的基础上，
+引入 Redis 缓存，降低重复商品查询对 MySQL 的访问压力。
+
+### 学习与实践内容
+
+- Spring Data Redis：Lettuce、StringRedisTemplate
+- Jackson：JSON 序列化与反序列化
+- Cache Aside：缓存命中、未命中与数据回填
+- Redis TTL、缓存 Key 设计与环境隔离
+- Spring 事件发布与事务提交后缓存失效
+- @TransactionalEventListener 与 AFTER_COMMIT
+- Redis 连接异常、读写失败与缓存降级
+- 损坏 JSON 的清理与重新回填
+- Mockito 单元测试与真实 Redis、MySQL 集成测试
+- Spring Cache：CacheManager、Cache、AOP 代理
+- @Cacheable、@CachePut、@CacheEvict
+- SpEL、自调用问题与缓存序列化配置
+- Spring Data Redis 4.x 异步写入与同步写入配置
+
+### 核心实现
+
+- ProductCache：缓存读取、写入、删除与异常处理
+- ProductService：Cache Aside 查询策略
+- ProductChangedEvent：商品变更事件
+- ProductCacheListener：事务成功提交后删除缓存
+
+正式业务采用手动缓存方案，Spring Cache 注解方案作为独立测试实验保留。
+
+### 缓存策略
+
+- 单商品查询优先读取 Redis，缓存未命中时查询 MySQL
+- 商品列表直接查询 MySQL，不使用缓存
+- 商品不存在时不写入缓存
+- 创建、更新、删除商品成功提交事务后删除对应缓存
+- 事务回滚时不触发 AFTER_COMMIT 缓存删除
+- Redis 访问异常时允许业务降级到 MySQL
+- 缓存 JSON 损坏时尝试删除异常缓存并重新查询
+
+### Redis 配置
+
+- 地址：127.0.0.1:6379
+- 缓存 TTL：30 秒
+- 连接超时：500ms
+- 命令超时：500ms
+- 开发缓存前缀：w27:dev:product:v1:
+- 测试缓存前缀：w27:test:product:v1:
+- 注解实验前缀：w27:test:annotation:
+
+### 构建与测试
+
+继续使用 week25-spring-web Maven 工程。
+
+运行前需要启动 MySQL 和 Redis，并准备 Week26 的数据库表结构。
+
+测试使用 week26_catalog_test 数据库，
+通过 TEST_DB_PASSWORD 环境变量提供测试数据库密码。
+
+执行全量回归测试：
+
+```bash
+cd week25-spring-web
+mvn clean test
+```
+
+### 验证结果
+
+- ProductService 缓存单元测试：3 项通过
+- ProductCache 异常处理测试：5 项通过
+- Redis + MySQL 集成测试：2 项通过
+- Spring Cache 注解实验：3 项通过
+- Redis 连接与 JSON 序列化测试通过
+- 缓存失效与数据库事务回滚实验通过
+- Redis 连接失败降级实验通过
+- 损坏 JSON 自动修复实验通过
+
+最终全量回归测试：
+
+- Tests run：22
+- Failures：0
+- Errors：0
+- Skipped：0
+- Maven BUILD SUCCESS
+
+### 已知边界
+
+- 不保证 MySQL 与 Redis 强一致性
+- synchronized 仅提供单 JVM 内的同步控制
+- 缓存删除失败后没有可靠重试机制
+- 未实现完整的缓存穿透、击穿与雪崩防护
+- 未实现 Redis 分布式锁、Redisson、Lua 脚本
+- 未实现延迟双删与基于消息队列的缓存一致性方案
+- 未实现熔断、限流及多实例并发一致性测试
+- Spring Cache 注解实验不替代正式业务缓存方案
+
+本项目用于 Java 后端工程学习，不属于生产级分布式缓存系统。
