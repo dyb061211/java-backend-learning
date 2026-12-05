@@ -454,3 +454,36 @@ mvn clean test
 - Spring Cache 注解实验不替代正式业务缓存方案
 
 本项目用于 Java 后端工程学习，不属于生产级分布式缓存系统。
+
+## Week28 — Redis 进阶与分布式并发控制
+
+在 Week27 Redis 缓存工程的基础上，进一步学习缓存保护、Redis 底层机制、Lua 脚本、分布式锁及 Redisson。
+
+### 学习内容
+
+- **缓存穿透**：空值缓存、布隆过滤器、误判与数据同步。
+- **缓存击穿**：并发回源、互斥锁、缓存二次检查、逻辑过期及本地锁的局限性。
+- **缓存雪崩**：随机 TTL、缓存预热、限流与降级。
+- **Redis 原理**：IO 多路复用、命令执行模型、RDB、AOF、COW、过期删除与内存淘汰。
+- **Lua 与限流**：脚本原子执行、EVAL、EVALSHA、DefaultRedisScript、固定窗口限流及滑动窗口原理。
+- **分布式锁**：SET NX PX、UUID、Lua 安全释放、锁租约与 Fencing Token。
+- **Redisson**：RLock、waitTime、leaseTime、可重入机制、Watchdog 自动续期及缓存击穿保护。
+
+### 实践成果
+
+- 实现空值缓存与基于 BitSet 的布隆过滤器实验。
+- 验证缓存互斥回源与随机 TTL 的效果。
+- 实现基于 Redis Lua 的固定窗口限流器，支持 10 秒内最多通过 5 次请求。
+- 实现基础 Redis 分布式锁，验证锁互斥与过期后的安全释放。
+- 使用 Redisson 4.8.0 验证跨客户端互斥、可重入、固定租约及 Watchdog 自动续期。
+- 结合 Redisson 和缓存二次检查，验证两个客户端并发请求仅触发一次模拟数据库查询。
+
+### 测试与工程约束
+
+- 沿用 `week25-spring-web` 工程。
+- Redisson 使用 `test` scope，不替换原有 Lettuce 客户端。
+- 新增实验均位于 `src/test/java/learning/web/`。
+- 保持正式业务代码不变。
+- 全项目 Maven 回归测试：44 项通过，0 Failures，0 Errors，0 Skipped。
+
+Fencing Token、Redis 故障切换与实际多 JVM 部署仅进行原理分析，未进行运行验证。

@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @SpringBootTest
 @TestPropertySource(properties={
-        "spring.datasource.url=jdbc:mysql://127.0.0.1:3306/weeek26_catalog_test",
+        "spring.datasource.url=jdbc:mysql://127.0.0.1:3306/week26_catalog_test",
         "spring.datasource.username=backend_user",
         "spring.datasource.password=${TEST_DB_PASSWORD}",
         "catalog.cache.prefix=w27:test:product:v1:"
